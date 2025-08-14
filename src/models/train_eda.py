@@ -1,12 +1,13 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-from src.eda.eda import EDA
 import pandas as pd
 
-bucket_name = 'dataminds-warehouse'
-s3_file_key = 'HousingPrices-Amsterdam-August-2021.csv'
-local_file_path = 'HousingPrices-Amsterdam-August-2021.csv'
+from src.eda.eda import EDA
+
+bucket_name = "dataminds-warehouse"
+s3_file_key = "HousingPrices-Amsterdam-August-2021.csv"
+local_file_path = "HousingPrices-Amsterdam-August-2021.csv"
 
 EDA.download_from_s3(bucket_name, s3_file_key, local_file_path)
 

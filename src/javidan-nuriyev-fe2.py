@@ -1,12 +1,13 @@
-import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
+import pandas as pd
+from catboost import CatBoostRegressor
+from category_encoders import CatBoostEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from category_encoders import CatBoostEncoder
-from catboost import CatBoostRegressor
 from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+
 
 class FeatureEngineering2:
     def __init__(self, df: pd.DataFrame, target_column: str):
@@ -38,27 +39,28 @@ class FeatureEngineering2:
         categorical_cols = ["Brand", "Style", "Country"]
         numeric_cols = ["Top_Ten_Binary"]
 
-        categorical_pipeline = Pipeline([
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("encoder", CatBoostEncoder())
-        ])
+        categorical_pipeline = Pipeline(
+            [("imputer", SimpleImputer(strategy="most_frequent")), ("encoder", CatBoostEncoder())]
+        )
 
-        numeric_pipeline = Pipeline([
-            ("imputer", SimpleImputer(strategy="mean"))
-        ])
+        numeric_pipeline = Pipeline([("imputer", SimpleImputer(strategy="mean"))])
 
-        self.preprocessor = ColumnTransformer([
-            ("cat", categorical_pipeline, categorical_cols),
-            ("num", numeric_pipeline, numeric_cols)
-        ])
+        self.preprocessor = ColumnTransformer(
+            [
+                ("cat", categorical_pipeline, categorical_cols),
+                ("num", numeric_pipeline, numeric_cols),
+            ]
+        )
         return self.preprocessor
 
     # ---------- Train model ----------
     def train_model(self):
-        self.model_pipeline = Pipeline([
-            ("preprocess", self.preprocessor),
-            ("model", CatBoostRegressor(verbose=0, random_state=42))
-        ])
+        self.model_pipeline = Pipeline(
+            [
+                ("preprocess", self.preprocessor),
+                ("model", CatBoostRegressor(verbose=0, random_state=42)),
+            ]
+        )
         self.model_pipeline.fit(self.X_train, self.y_train)
         return self.model_pipeline
 

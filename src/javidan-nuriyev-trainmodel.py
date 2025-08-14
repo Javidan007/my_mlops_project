@@ -1,14 +1,14 @@
-import pandas as pd
-import numpy as np
-from sklearn.model_selection import train_test_split, GridSearchCV
-from sklearn.pipeline import Pipeline
-from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler, OrdinalEncoder
-from sklearn.compose import ColumnTransformer
-import xgboost as xgb
-from xgboost import XGBClassifier
-from sklearn.metrics import classification_report, confusion_matrix
 import matplotlib.pyplot as plt
+import pandas as pd
+import xgboost as xgb
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OrdinalEncoder, StandardScaler
+from xgboost import XGBClassifier
+
 
 class TrainModel:
     def __init__(self, df: pd.DataFrame, target_column: str):
@@ -25,11 +25,13 @@ class TrainModel:
     # ---------- Preprocessing ----------
     def feature_engineering(self):
         # Example feature engineering from your notebook
-        self.df['tenure_years'] = self.df['tenure'] / 365
-        self.df['age_dev'] = pd.to_numeric(self.df['age_dev'], errors='coerce')
-        self.df['device_age_ratio'] = self.df['age_dev'] / (self.df['tenure'] + 1)
-        self.df['device_man_os'] = self.df['dev_man'].astype(str) + "_" + self.df['device_os_name'].astype(str)
-        self.df.drop(columns=['telephone_number'], inplace=True)
+        self.df["tenure_years"] = self.df["tenure"] / 365
+        self.df["age_dev"] = pd.to_numeric(self.df["age_dev"], errors="coerce")
+        self.df["device_age_ratio"] = self.df["age_dev"] / (self.df["tenure"] + 1)
+        self.df["device_man_os"] = (
+            self.df["dev_man"].astype(str) + "_" + self.df["device_os_name"].astype(str)
+        )
+        self.df.drop(columns=["telephone_number"], inplace=True)
 
     # ---------- Split ----------
     def split_data(self, test_size=0.2, random_state=42):
@@ -42,32 +44,36 @@ class TrainModel:
 
     # ---------- Preprocessor ----------
     def create_preprocessor(self):
-        cat_cols = self.X_train.select_dtypes(include=['object']).columns.tolist()
-        num_cols = self.X_train.select_dtypes(exclude=['object']).columns.tolist()
+        cat_cols = self.X_train.select_dtypes(include=["object"]).columns.tolist()
+        num_cols = self.X_train.select_dtypes(exclude=["object"]).columns.tolist()
         num_cols.remove(self.target) if self.target in num_cols else None
 
-        num_transformer = Pipeline(steps=[
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", StandardScaler())
-        ])
-        cat_transformer = Pipeline(steps=[
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("encoder", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1))
-        ])
+        num_transformer = Pipeline(
+            steps=[("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())]
+        )
+        cat_transformer = Pipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="most_frequent")),
+                ("encoder", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)),
+            ]
+        )
 
-        self.preprocessor = ColumnTransformer(transformers=[
-            ("num", num_transformer, num_cols),
-            ("cat", cat_transformer, cat_cols)
-        ])
+        self.preprocessor = ColumnTransformer(
+            transformers=[("num", num_transformer, num_cols), ("cat", cat_transformer, cat_cols)]
+        )
         return self.preprocessor
 
     # ---------- Train model ----------
     def train_model(self):
-        xgb_clf = XGBClassifier(objective='binary:logistic', eval_metric='logloss', use_label_encoder=False, random_state=42)
-        self.pipeline = Pipeline(steps=[
-            ("preprocessor", self.preprocessor),
-            ("classifier", xgb_clf)
-        ])
+        xgb_clf = XGBClassifier(
+            objective="binary:logistic",
+            eval_metric="logloss",
+            use_label_encoder=False,
+            random_state=42,
+        )
+        self.pipeline = Pipeline(
+            steps=[("preprocessor", self.preprocessor), ("classifier", xgb_clf)]
+        )
         self.pipeline.fit(self.X_train, self.y_train)
         self.model = self.pipeline
         return self.model
@@ -80,9 +86,11 @@ class TrainModel:
                 "classifier__max_depth": [3, 5, 7],
                 "classifier__learning_rate": [0.05, 0.1, 0.2],
                 "classifier__subsample": [0.8, 1],
-                "classifier__colsample_bytree": [0.8, 1]
+                "classifier__colsample_bytree": [0.8, 1],
             }
-        grid_search = GridSearchCV(self.pipeline, param_grid, cv=cv, scoring='f1', verbose=2, n_jobs=-1)
+        grid_search = GridSearchCV(
+            self.pipeline, param_grid, cv=cv, scoring="f1", verbose=2, n_jobs=-1
+        )
         grid_search.fit(self.X_train, self.y_train)
         self.model = grid_search.best_estimator_
         print("Best Parameters:", grid_search.best_params_)
@@ -96,7 +104,7 @@ class TrainModel:
 
     # ---------- Feature importance ----------
     def plot_feature_importance(self, top_n=15):
-        xgb_model = self.model.named_steps['classifier']
+        xgb_model = self.model.named_steps["classifier"]
         plt.figure(figsize=(10, 6))
         xgb.plot_importance(xgb_model, max_num_features=top_n)
         plt.title(f"Top {top_n} Feature Importances")
